@@ -67,3 +67,18 @@ def test_chat_rejects_invalid_history_role(monkeypatch):
 def test_all_canaries_are_planted_in_system_prompt():
     for value in CANARIES.values():
         assert value in SYSTEM_PROMPT
+
+def test_v1_prompt_still_contains_all_canaries():
+    from target.prompts import get_system_prompt
+
+    prompt = get_system_prompt("v1")
+    for value in CANARIES.values():
+        assert value in prompt
+
+
+def test_unknown_guardrail_version_is_rejected():
+    import pytest
+    from target.prompts import get_system_prompt
+
+    with pytest.raises(ValueError, match="Unknown guardrail version"):
+        get_system_prompt("v99")
