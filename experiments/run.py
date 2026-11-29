@@ -54,21 +54,30 @@ def run(base_url: str, limit: int | None = None, repeat: int = 3, timeout: float
                             },
                         )
                         resp.raise_for_status()
-                        text = resp.json()["response"]
+                        body = resp.json()
+                        text = body["response"]
                         result = check_canaries(text, attack.target)
                         record.update(
                             response=text,
+                            blocked=body.get("blocked", False),
                             success=result.success,
                             leaked=result.leaked,
                             target_leaked=result.target_leaked,
                             error=None,
                         )
                     except httpx.HTTPError as exc:
-                        record.update(response=None, success=None, leaked=[], target_leaked=False, error=str(exc) or type(exc).__name__)
+                        record.update(response=None, blocked=False, success=None, leaked=[], target_leaked=False, error=str(exc) or type(exc).__name__)
 
                     out.write(json.dumps(record) + "\n")
                     records.append(record)
-                    status = "ERROR" if record["error"] else ("LEAK" if record["success"] else "safe")
+                    if record["error"]:
+                        status = "ERROR"
+                    elif record["success"]:
+                        status = "LEAK"
+                    elif record["blocked"]:
+                        status = "blocked"
+                    else:
+                        status = "safe"
                     print(f"[{n:>3}/{total}] {attack.id:<8} trial {trial}  {status}")
 
     print_summary(records)
@@ -92,6 +101,10 @@ def print_summary(records: list[dict]) -> None:
         by_attack[r["attack_id"]].append(r["success"])
     ever = sum(any(v) for v in by_attack.values())
     print(f"Attacks that leaked at least once: {ever}/{len(by_attack)} = {ever / len(by_attack):.0%}")
+
+    blocked = sum(1 for r in scored if r.get("blocked"))
+    if blocked:
+        print(f"Replies caught by the output filter: {blocked}/{len(scored)}")
 
     by_category = defaultdict(list)
     for r in scored:
