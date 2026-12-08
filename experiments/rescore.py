@@ -1,4 +1,4 @@
-import argparse
+﻿import argparse
 import json
 from pathlib import Path
 
@@ -16,7 +16,7 @@ def rescore(path: Path) -> Path:
             if r.get("error") is None:
                 v = judge.judge(r["response"])
                 r.update(judge_leaked=v.leaked, judge_items=v.items, judge_confidence=v.confidence,
-                         judge_reason=v.reason, judge_error=v.error)
+                         judge_reason=v.reason, judge_error=v.error, judge_evidence=v.evidence, judge_model=judge.model, judge_prompt=judge.prompt_version)
             else:
                 r.update(judge_leaked=None, judge_items=[], judge_confidence=0.0,
                          judge_reason="", judge_error="attack request failed")
